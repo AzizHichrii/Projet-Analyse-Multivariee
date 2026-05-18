@@ -1,0 +1,354 @@
+---
+title: "Rapport d'Analyse Multivariée"
+subtitle: "Étude des Ménages en Tunisie"
+author: "Analyse Statistique"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    theme: united
+    highlight: tango
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.align = 'center', fig.width = 10, fig.height = 6)
+```
+
+# Introduction
+
+Ce rapport présente une analyse multivariée complète des données relatives aux ménages tunisiens. L'objectif est d'explorer les relations entre les variables économiques et sociales, d'identifier les structures principales dans les données, et de développer des modèles prédictifs.
+
+Les techniques d'analyse appliquées incluent :
+- L'analyse descriptive et exploratoire
+- La régression linéaire simple et multiple
+- La régression logistique
+- Les modèles non-linéaires
+- L'Analyse en Composantes Principales (ACP)
+- L'Analyse Factorielle des Correspondances (AFC)
+
+---
+
+# 1. Préparation et Description des Données
+
+## 1.1 Chargement et Nettoyage
+
+Les données ont été importées et pré-traitées comme suit :
+
+- **Traitement des valeurs manquantes** : Les valeurs manquantes dans les variables `epargne_mensuelle`, `depenses_sante` et `montant_credit` ont été remplacées par leurs médianes respectives.
+
+- **Factorisation des variables catégoriques** :
+  - `categorie_cse` : Les trois niveaux (Modeste, Intermédiaire, Aisé)
+  - `region` : Différentes régions tunisiennes
+  - `acces_internet` : Codée en facteur binaire (Non/Oui)
+
+- **Création de variables dérivées** :
+  - `non_modeste` : Variable binaire indiquant si le ménage n'appartient pas à la catégorie modeste
+  - Variables log-transformées pour les modèles non-linéaires
+  - Variables polynomiales pour les modèles quadratiques
+
+## 1.2 Variables Numériques Analysées
+
+Les variables numériques principales incluent :
+
+| Variable | Description |
+|----------|-------------|
+| `revenu_mensuel` | Revenu mensuel du ménage (DT) |
+| `depenses_alim` | Dépenses alimentaires (DT) |
+| `depenses_logement` | Dépenses de logement (DT) |
+| `epargne_mensuelle` | Épargne mensuelle (DT) |
+| `annees_education` | Années d'éducation du chef de ménage |
+| `age_chef` | Âge du chef de ménage |
+| `taille_menage` | Nombre de personnes dans le ménage |
+| `conso_electricite` | Consommation électrique (kWh/mois) |
+| `depenses_sante` | Dépenses de santé (DT) |
+| `montant_credit` | Montant du crédit (DT) |
+
+## 1.3 Statistiques Descriptives
+
+Le tableau suivant présente les statistiques descriptives des principales variables numériques :
+
+| Variable | Moyenne | Écart-type | Min | Max |
+|----------|---------|-----------|-----|-----|
+| `revenu_mensuel` | 1 890 DT | 1 172 DT | 455 DT | 4 785 DT |
+| `depenses_alim` | 857 DT | 551 DT | 98 DT | 2 494 DT |
+| `epargne_mensuelle` | 316 DT | 306 DT | 0 DT | 1 585 DT |
+| `conso_electricite` | 222 kWh | 100 kWh | 61 kWh | 516 kWh |
+| `depenses_sante` | 556 DT | 375 DT | 0 DT | 1 922 DT |
+| `annees_education` | 11.5 ans | 4.4 ans | 2 ans | 21 ans |
+
+**Interprétation :**
+- Le revenu moyen des ménages est de **1 890 DT** avec une forte dispersion (écart-type = 1 172 DT)
+- Les dépenses alimentaires représentent environ **45%** du revenu moyen
+- L'épargne moyenne est de **316 DT**, reflétant les contraintes budgétaires des ménages
+- Le niveau d'éducation moyen est de **11.5 ans**, correspondant à un cycle primaire/secondaire complet
+
+## 1.4 Répartition par Catégorie Socio-Économique
+
+La classification des ménages selon la catégorie socio-économique révèle les proportions suivantes :
+
+| Catégorie | Effectif | Pourcentage | Revenu Moyen |
+|-----------|----------|-------------|--------------|
+| Modeste | 114 | 38% | ~750 DT |
+| Intermédiaire | 110 | 37% | ~1 750 DT |
+| Aisé | 76 | 25% | ~3 400 DT |
+| **Total** | **300** | **100%** | **~1 890 DT** |
+
+**Observations clés :**
+- Les trois catégories sont relativement bien représentées dans l'échantillon
+- Les ménages modestes constituent plus d'un tiers de la population
+- Le revenu moyen des ménages aisés est **4.5 fois supérieur** à celui des ménages modestes
+- Cette stratification socio-économique justifie les analyses segmentées par catégorie
+
+---
+
+# 2. Analyse Exploratoire
+
+## 2.1 Distribution du Revenu par Catégorie Socio-Économique
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("dist_revenu.png")
+```
+
+La distribution du revenu mensuel montre une variation significative selon la catégorie socio-économique. Les ménages aisés présentent généralement des revenus plus élevés et plus concentrés, tandis que les ménages modestes ont une distribution plus dispersée.
+
+## 2.2 Matrice de Corrélation
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("corrplot.png")
+```
+
+La matrice de corrélation révèle les relations linéaires entre les variables numériques. On observe notamment :
+- Une forte corrélation positive entre le revenu et les dépenses alimentaires
+- Des corrélations modérées entre l'épargne et le revenu
+- Des dépendances structurelles entre la taille du ménage et les dépenses
+
+## 2.3 Revenu par Région
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("boxplot_region.png")
+```
+
+L'analyse régionale montre des variations importantes dans les niveaux de revenu selon les régions tunisiennes. Les régions côtières et proches des centres urbains tendent à avoir des revenus plus élevés.
+
+---
+
+# 3. Analyses de Régression
+
+## 3.1 Régression Simple : Dépenses Alimentaires ~ Revenu
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("reg_simple.png")
+```
+
+**Modèle :**
+$$\text{Dépenses Alimentaires} = \beta_0 + \beta_1 \times \text{Revenu Mensuel} + \epsilon$$
+
+**Résultats clés :**
+- Coefficient de détermination : $R^2 = 0.9346$
+- Cette relation très forte indique que le revenu explique plus de 93% de la variance des dépenses alimentaires
+- La droite de régression est bien ajustée aux données observées
+
+## 3.2 Régression Multiple : Épargne Mensuelle
+
+Un modèle complet a été développé pour prédire l'épargne mensuelle :
+
+$$\text{Épargne} = \beta_0 + \beta_1 \times \text{Revenu} + \beta_2 \times \text{Éducation} + \beta_3 \times \text{Âge} + \beta_4 \times \text{Taille} + \beta_5 \times \text{Électricité} + \beta_6 \times \text{Logement} + \epsilon$$
+
+**Sélection du modèle :** Une procédure stepwise bidirectionnelle a été appliquée pour sélectionner les variables pertinentes.
+
+**Résultats :**
+- $R^2$ ajusté = 0.765
+- Le modèle retenu explique environ 76.5% de la variance de l'épargne
+- Les variables significatives ont été conservées selon le critère AIC
+
+## 3.3 Diagnostic des Résidus
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("residus.png")
+```
+
+Les quatre graphiques de diagnostic montrent :
+1. **Résidus vs Valeurs Ajustées** : Homoscédasticité approximativement respectée
+2. **QQ-Plot** : Distribution approximativement normale
+3. **Racine des Résidus Standardisés** : Absence de patterns évidents
+4. **Résidus vs Levier** : Pas de points influents extrêmes
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("qqplot_residus.png")
+```
+
+Le QQ-Plot des résidus standardisés confirme une distribution approximativement normale, validant ainsi l'hypothèse fondamentale du modèle linéaire.
+
+## 3.4 Régression Logistique : Probabilité d'Être Non-Modeste
+
+**Modèle :**
+$$\log\left(\frac{P(\text{Non-Modeste})}{1 - P(\text{Non-Modeste})}\right) = \beta_0 + \beta_1 \times \text{Revenu} + \beta_2 \times \text{Éducation} + \beta_3 \times \text{Taille}$$
+
+Prédicteurs : Revenu mensuel, Années d'éducation, Taille du ménage
+
+La probabilité d'appartenir à une catégorie non-modeste augmente significativement avec le revenu et l'éducation.
+
+---
+
+# 4. Modèles Non-Linéaires
+
+## 4.1 Transformation Logarithmique
+
+Un modèle log-log a été testé :
+$$\log(\text{Épargne}) = \alpha + \beta \times \log(\text{Revenu}) + \epsilon$$
+
+Cette transformation permet d'interpréter $\beta$ comme l'élasticité : une augmentation de 1% du revenu entraîne une augmentation de $\beta$% de l'épargne.
+
+## 4.2 Modèle Quadratique : Dépenses de Santé
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("modele_nl.png")
+```
+
+**Modèle :**
+$$\text{Dépenses Santé} = \beta_0 + \beta_1 \times \text{Électricité} + \beta_2 \times \text{Électricité}^2 + \epsilon$$
+
+Ce modèle capture la relation non-linéaire entre la consommation électrique et les dépenses de santé, suggérant un effet d'inflexion qui pourrait refléter des changements dans les habitudes de consommation énergétique.
+
+---
+
+# 5. Analyse en Composantes Principales (ACP)
+
+L'ACP a été appliquée sur les 10 variables numériques standardisées pour identifier les structures principales et réduire la dimensionnalité.
+
+## 5.1 Scree Plot
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("scree_acp.png")
+```
+
+**Inertie expliquée :**
+- **Dimension 1 (PC1) : 67.1%** des informations totales
+- Les deux premières dimensions expliquent plus de 90% de la variance
+
+## 5.2 Cercle des Corrélations
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("cercle_cor.png")
+```
+
+Le cercle des corrélations montre les projections des variables sur les deux premiers axes principaux :
+- Variables proches du centre : contributions faibles
+- Variables en périphérie : contributions importantes aux axes principaux
+- Variables proches les unes des autres : fortement corrélées
+- Variables opposées : négativement corrélées
+
+## 5.3 Biplot ACP - Individus et Catégories
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("biplot_acp.png")
+```
+
+Le biplot montre :
+- La projection simultanée des variables (flèches) et des individus (points)
+- Une séparation claire entre les trois catégories socio-économiques
+- Les ellipses de confiance (90%) délimitent les régions principales pour chaque catégorie
+- Les ménages aisés se distinguent fortement sur l'axe 1 (revenu et consommation)
+
+## 5.4 Contributions aux Dimensions
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("contrib_dim1.png")
+```
+
+Le graphique des contributions montre que :
+- Le **revenu mensuel** est la variable contribuant le plus à la dimension 1
+- Les **dépenses** (logement, alimentation) contribuent également significativement
+- L'**épargne** explique une part importante de la variabilité
+
+---
+
+# 6. Analyse Factorielle des Correspondances (AFC)
+
+L'AFC a été utilisée pour analyser les associations entre variables catégoriques.
+
+## 6.1 AFC 1 : Catégorie Socio-Économique × Région
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("biplot_afc.png")
+```
+
+Ce biplot AFC montre la distribution des catégories socio-économiques selon les régions. Les points-lignes et points-colonnes proches indiquent des associations fortes.
+
+## 6.2 AFC 2 : Catégorie Socio-Économique × Satisfaction
+
+```{r, echo=FALSE, out.width='80%'}
+knitr::include_graphics("biplot_afc2.png")
+```
+
+**Tableau de contingence :**
+
+|  | Très Insatisfait | Insatisfait | Neutre | Satisfait | Très Satisfait |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **Modeste** | 43 | 43 | 28 | 0 | 0 |
+| **Intermédiaire** | 0 | 25 | 53 | 32 | 0 |
+| **Aisé** | 0 | 0 | 9 | 30 | 37 |
+
+**Interprétation :**
+- Les ménages modestes sont concentrés sur les niveaux d'insatisfaction
+- Les ménages intermédiaires sont répartis entre neutre et satisfait
+- Les ménages aisés se concentrent sur satisfait et très satisfait
+
+**Valeurs propres AFC :**
+- Dimension 1 : 73.54% de l'inertie
+- Dimension 2 : 26.46% de l'inertie
+
+Cette structure très claire indique une association très forte entre la catégorie socio-économique et le niveau de satisfaction.
+
+---
+
+# 7. Résultats Synthétiques
+
+## 7.1 Indicateurs Clés
+
+```{r results='asis', echo=FALSE}
+library(knitr)
+resultats <- data.frame(
+  Indicateur = c("R² Régression Simple", "R² Ajusté Régression Multiple", "Inertie ACP (Dim 1)", "Inertie AFC (Dim 1)"),
+  Valeur = c("0.9346", "0.765", "67.1%", "73.54%")
+)
+kable(resultats, caption = "Résumé des Indicateurs Clés")
+```
+
+---
+
+# 8. Conclusions
+
+### Principaux Résultats :
+
+1. **Relation Revenu-Dépenses** : Une association très forte (R² = 0.9346) a été démontrée entre le revenu et les dépenses alimentaires, suggérant une dépendance structurelle.
+
+2. **Épargne et Facteurs Socio-Démographiques** : Le modèle de régression multiple explique 76.5% de la variance de l'épargne, avec le revenu comme prédicteur dominant.
+
+3. **Structure Multidimensionnelle** : L'ACP révèle que les données sont essentiellement unidimensionnelles selon un axe revenu/consommation (67.1% de variance sur PC1).
+
+4. **Satisfaction Socio-Économique** : L'AFC montre une association très forte entre la catégorie socio-économique et le niveau de satisfaction, validant la définition de ces catégories.
+
+5. **Non-Linéarités** : Des relations non-linéaires ont été identifiées, notamment dans l'interaction entre consommation électrique et dépenses de santé.
+
+### Recommandations :
+
+- Utiliser le modèle de régression simple pour la prédiction des dépenses alimentaires
+- Considérer les segmentations par catégorie socio-économique dans les analyses futures
+- Explorer davantage les déterminants régionaux des revenus
+- Approfondir l'étude des relations non-linéaires
+
+---
+
+# Annexe : Environnement Technique
+
+**Date d'analyse :** `r Sys.Date()`
+
+**Packages R utilisés :**
+- tidyverse, FactoMineR, factoextra
+- car, lmtest, nortest
+- ggplot2, corrplot, cluster, MASS
+
+**Réalisé avec R `r R.version$major`.`r R.version$minor` et RMarkdown**
